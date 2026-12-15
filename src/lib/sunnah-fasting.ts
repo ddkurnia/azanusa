@@ -133,8 +133,8 @@ export const SUNNAH_FASTING_RULES: SunnahFastingRule[] = [
       "“Siapa berpuasa Ramadhan lalu menyambungnya 6 hari di bulan Syawal, maka seperti puasa sepanjang tahun.”",
     sumber: "HR. Muslim no. 1164 (sahih)",
     keterangan:
-      "Boleh berurutan atau terpisah (boleh tidak berdempetan) setelah 1 Syawal. Termasuk hari putih 13-15 Syawal.",
-    match: (h) => h.month === 10 && h.day === 6,
+      "Enam hari mana pun di bulan Syawal setelah hari raya — boleh berurutan atau tersebar (boleh tidak berdempetan). Saran praktis: tanggal 2–7; bisa juga memilih hari putih 13–15 Syawal.",
+    match: (h) => h.month === 10 && h.day >= 2 && h.day <= 7,
   },
   {
     id: "idulfitri",

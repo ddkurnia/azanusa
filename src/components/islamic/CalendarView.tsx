@@ -248,7 +248,7 @@ export function CalendarView() {
             const isWholeMonth = Boolean(rule.monthOf);
             const dateLabel = isWholeMonth
               ? `Seluruh tanggal ${grid.label.split(" ")[0]}`
-              : dates.length <= 4
+              : dates.length <= 7
                 ? dates.map((d) => `tgl ${d.hijriDay}`).join(", ")
                 : `tgl ${dates[0].hijriDay}–${dates[dates.length - 1].hijriDay}`;
             const weekdayInfo = !isWholeMonth && dates.length === 1
@@ -265,7 +265,7 @@ export function CalendarView() {
                 <p className="mt-1 text-[11px] font-medium text-muted-foreground">
                   {dateLabel}
                   {weekdayInfo}
-                  {!isWholeMonth && dates.length > 1 && dates.length <= 4 && dates.length > 0
+                  {!isWholeMonth && dates.length > 1
                     ? ` (${dates.length} hari)`
                     : ""}
                 </p>

@@ -29,5 +29,10 @@ console.log("13 Zulhijah (Jumat):", z13.map((r) => `${r.id}(${r.level})`).join("
 console.log("Jumat polos:", fastingRulesForDay({ day: 5, month: 3 }, 5).map((r) => r.id).join(", "));
 // Sabtu bertepatan bidh (14) → bidh saja
 console.log("Sabtu tgl 14:", fastingRulesForDay({ day: 14, month: 3 }, 6).map((r) => r.id).join(", "));
+// Syawal: 1 dilarang (hari raya), 2-7 utama (6 hari Syawal), 8+ polos
+console.log("1 Syawal:", fastingRulesForDay({ day: 1, month: 10 }, 3).map((r) => `${r.id}(${r.level})`).join(", "), "← harus idulfitri saja");
+console.log("3 Syawal (Rabu):", fastingRulesForDay({ day: 3, month: 10 }, 3).map((r) => `${r.id}(${r.level})`).join(", "), "← harus syawal6(utama)");
+console.log("6 Syawal (Kamis):", fastingRulesForDay({ day: 6, month: 10 }, 4).map((r) => `${r.id}(${r.level})`).join(", "), "← syawal6 + kamis");
+console.log("9 Syawal (Sabtu):", fastingRulesForDay({ day: 9, month: 10 }, 6).map((r) => r.id).join(", ") || "(polos - benar)");
 console.log("Bulan 8 whole:", wholeMonthRules(8).map((r) => r.id).join(", "));
 console.log("Bulan 3 whole:", wholeMonthRules(3).map((r) => r.id).join(", ") || "(kosong - benar)");
