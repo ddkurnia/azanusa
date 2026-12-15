@@ -74,3 +74,11 @@ tool-results/
 
 # workflow cron disimpan lokal (push butuh token ber-scope workflow)
 /.github/workflows/
+
+# TWA / Android (Bubblewrap) — kunci & artefak build TIDAK boleh masuk repo
+android.keystore
+*.keystore
+*.jks
+*.aab
+*.apk
+/.twa-build/

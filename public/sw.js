@@ -7,7 +7,7 @@
  *   aplikasi ditutup). importScripts dibungkus try/catch agar kegagalan jaringan
  *   saat pemasangan tidak merusak caching offline.
  */
-const VERSION = "azanusa-v1.4.0";
+const VERSION = "azanusa-v1.4.1";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",
@@ -15,6 +15,7 @@ const PRECACHE = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/maskable-512.png",
+  "/icons/maskable-192.png",
   "/icons/favicon-48.png",
   "/icons/apple-touch-icon.png",
   "/assets/azanusa-logo.png",

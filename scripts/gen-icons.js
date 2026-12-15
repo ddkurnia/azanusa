@@ -1,9 +1,12 @@
 /**
- * Generator identitas visual AZANUSA.
- * Membuat logo SVG orisinal + ikon PWA PNG (sharp).
- * Logo: kubah masjid + bulan sabit + bintang segi delapan (geometri Islami).
+ * Generator identitas visual AZANUSA — LOGO SVG saja (kubah masjid + bulan sabit
+ * + bintang segi delapan, geometri Islami).
+ *
+ * PENTING: ikon PWA PNG (192/512/maskable/apple/favicon) TIDAK dihasilkan di sini —
+ * ikon resmi pengguna di-generate lewat `python3 scripts/gen-pwa-icons.py` dari
+ * public/assets/azanusa-app-icon.png. Jangan menambahkan pembuatan PNG di sini
+ * agar tidak menimpa ikon resmi.
  */
-const sharp = require('sharp');
 const fs = require('fs');
 const path = require('path');
 
@@ -29,8 +32,10 @@ function star8(cx, cy, rOuter, rInner, fill, opacity = 1) {
 }
 
 function logoSvg({ maskable = false, size = 512 } = {}) {
-  // Maskable: konten diberi padding aman ~14% agar aman di-crop lingkaran Android
+  // Maskable: konten diperkecil di sekitar pusat (safe zone lingkaran Android).
+  // Skala di sekitar titik (256,256): translate(256*(1-pad), 256*(1-pad)) scale(pad)
   const pad = maskable ? 0.86 : 1;
+  const shift = (256 * (1 - pad)).toFixed(1);
   const cx = 256;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
   <defs>
@@ -46,7 +51,7 @@ function logoSvg({ maskable = false, size = 512 } = {}) {
   </defs>
   <rect x="0" y="0" width="512" height="512" rx="${maskable ? 0 : 112}" fill="url(#bg)"/>
   <!-- pola geometris islami (bintang 8, samar) -->
-  <g transform="translate(${(256 * (1 - pad) + 256 * pad - 256).toFixed(1)}, ${(256 * (1 - pad) + 256 * pad - 256).toFixed(1)}) scale(${pad})">
+  <g transform="translate(${shift}, ${shift}) scale(${pad})">
     ${star8(256, 262, 168, 134, WHITE, 0.10)}
     ${star8(256, 262, 120, 96, WHITE, 0.08)}
     <!-- kubah masjid -->
@@ -65,20 +70,11 @@ function logoSvg({ maskable = false, size = 512 } = {}) {
 </svg>`;
 }
 
-async function makePng(svg, out, size) {
-  await sharp(Buffer.from(svg), { density: 300 }).resize(size, size).png().toFile(out);
-  console.log('OK', out);
-}
-
 (async () => {
   const app = logoSvg({ maskable: false });
   const mask = logoSvg({ maskable: true });
   fs.writeFileSync(path.join(OUT, 'logo.svg'), app);
   fs.writeFileSync(path.join(OUT, 'maskable.svg'), mask);
-  await makePng(app, path.join(OUT, 'icon-192.png'), 192);
-  await makePng(app, path.join(OUT, 'icon-512.png'), 512);
-  await makePng(mask, path.join(OUT, 'maskable-512.png'), 512);
-  await makePng(app, path.join(OUT, 'apple-touch-icon.png'), 180);
-  await makePng(app, path.join(OUT, 'favicon-48.png'), 48);
-  console.log('Selesai.');
+  console.log('OK logo.svg, maskable.svg (SVG saja).');
+  console.log('Ikon PWA PNG: jalankan `python3 scripts/gen-pwa-icons.py`.');
 })();

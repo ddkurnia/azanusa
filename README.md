@@ -30,6 +30,7 @@ jadwal lima salat dengan highlight emas, menu akses cepat, dan navigasi bawah li
 | Zikir | ✅ | Tasbih 33×3 + tahlil dengan counter dan getar |
 | Pencarian masjid | ✅ | Realtime (otomatis + GPS perangkat): proxy API AZANUSA ke OpenStreetMap Overpass, 3 mirror paralel + cache 10 menit, radius 3 km |
 | PWA | ✅ | Manifest, service worker, halaman offline, instalasi Android, cache jadwal offline |
+| Rilis Google Play (TWA) | ✅ | Siap dibungkus `.aab` via Bubblewrap: `twa-manifest.json`, `assetlinks.json`, ikon maskable 192/512 — panduan [`docs/PLAYSTORE-TWA.md`](docs/PLAYSTORE-TWA.md) |
 
 ## Sumber Data Jadwal (transparansi)
 
@@ -117,7 +118,8 @@ src/
 │   └── islamic-content.ts
 └── hooks/                # useHashRoute, useNow, useSchedule, useNotifications, useInstallPrompt
 public/
-├── icons/                # logo AZANUSA + ikon PWA (192/512/maskable/apple)
+├── icons/                # logo AZANUSA + ikon PWA (192/512/maskable 192+512/apple)
+├── .well-known/          # assetlinks.json — verifikasi TWA Google Play (Digital Asset Links)
 ├── audio/                # azan.mp3 (azan Masjid al-Haram Makkah, CC BY 3.0 — AUDIO-CREDITS.md)
 ├── manifest.webmanifest
 ├── sw.js                 # service worker (precache, network-first API, offline)
@@ -161,9 +163,10 @@ bun run build        # production build
 
 - **Pengingat & audio saat browser ditutup / perangkat tidur**: platform web tidak
   menjamin pengiriman. AZANUSA menampilkan peringatan ini di Pengaturan dan tetap
-  mengirim pengingat selama aplikasi terbuka/terpasang. Untuk alarm azan yang selalu
-  berbunyi, jalur pengembangan berikutnya adalah aplikasi Android native (struktur
-  data & pengaturan AZANUSA sudah siap dipakai ulang).
+  mengirim pengingat selama aplikasi terbuka/terpasang. Jalur rilis Android resmi sudah
+  disiapkan lewat TWA (Google Play) — panduan lengkap:
+  [`docs/PLAYSTORE-TWA.md`](docs/PLAYSTORE-TWA.md); notifikasi push FCM tetap bekerja
+  di dalam aplikasi TWA.
 - **Pencarian masjid** bergantung ketersediaan layanan Overpass OSM.
 - **Kecamatan** belum tersedia.
 - **Akun pengguna** belum aktif (butuh Firebase Authentication — struktur siap).
