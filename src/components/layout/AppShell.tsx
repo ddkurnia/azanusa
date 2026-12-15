@@ -32,6 +32,7 @@ import { SplashGate } from "@/components/layout/SplashGate";
 import { NotificationTicker } from "@/components/notifications/NotificationTicker";
 import { PushForeground } from "@/components/notifications/PushForeground";
 import { AzanDeepLink } from "@/components/notifications/AzanDeepLink";
+import { NotificationHealthBanner } from "@/components/notifications/NotificationHealthBanner";
 
 export function AppShell() {
   const [view, navigate] = useHashRoute();
@@ -52,6 +53,7 @@ export function AppShell() {
       />
       <PwaRegister />
       <AppHeader navigate={navigate} />
+      <NotificationHealthBanner />
 
       <main className="mx-auto w-full max-w-xl flex-1 pb-24">
         {!location ? (

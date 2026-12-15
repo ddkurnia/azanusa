@@ -40,6 +40,7 @@ export function SettingsView() {
   const [unlocking, setUnlocking] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const [testMsg, setTestMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const pushConfigured = isPushConfigured();
 
   // Status server yang jujur saat Pengaturan dibuka: pulihkan otomatis bila
@@ -98,6 +99,7 @@ export function SettingsView() {
 
   async function handleTestNotification() {
     if (!("Notification" in window)) return;
+    setTestMsg(null);
     try {
       const reg = await navigator.serviceWorker?.getRegistration?.();
       const title = "Notifikasi uji AZANUSA";
@@ -116,8 +118,15 @@ export function SettingsView() {
         const n = new Notification(title, { body });
         n.onclick = () => window.focus();
       }
+      setTestMsg({
+        tone: "ok",
+        text: "Perintah tampil terkirim. Bila notifikasi TIDAK muncul di layar: periksa izin notifikasi SISTEM untuk aplikasi browser/PWA ini (Android 13+: Info aplikasi → Notifikasi), lalu matikan juga optimasi baterai.",
+      });
     } catch {
-      // izin dicabut — abaikan
+      setTestMsg({
+        tone: "err",
+        text: "Gagal menampilkan notifikasi — izin dicabut. Pulihkan izin (ikon gembok di address bar atau Pengaturan sistem → Notifikasi) lalu muat ulang aplikasi.",
+      });
     }
   }
 
@@ -224,6 +233,15 @@ export function SettingsView() {
                 </button>
               )}
             </div>
+          )}
+          {testMsg && (
+            <p
+              className={`mt-2 text-[11px] leading-relaxed ${
+                testMsg.tone === "ok" ? "text-primary" : "text-amber-800"
+              }`}
+            >
+              {testMsg.text}
+            </p>
           )}
         </div>
 
