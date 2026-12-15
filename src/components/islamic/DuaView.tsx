@@ -15,7 +15,9 @@ export function DuaView() {
           <BookOpenText className="h-9 w-9 text-gold-soft" />
           <div>
             <h2 className="text-lg font-extrabold">Doa Harian</h2>
-            <p className="text-xs text-white/75">Kumpulan doa pilihan dari Al-Qur'an dan As-Sunnah</p>
+            <p className="text-xs text-white/75">
+              {DUA_HARIAN.length} doa pilihan dari Al-Qur'an dan As-Sunnah, lengkap dengan sumbernya
+            </p>
           </div>
         </div>
       </section>
@@ -42,6 +44,9 @@ export function DuaView() {
                     </p>
                     <p className="text-sm italic text-muted-foreground">{d.latin}</p>
                     <p className="text-sm leading-relaxed text-foreground">&ldquo;{d.arti}&rdquo;</p>
+                    {d.sumber && (
+                      <p className="text-[11px] font-semibold text-emerald-az">{d.sumber}</p>
+                    )}
                   </div>
                 )}
               </article>
