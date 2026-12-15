@@ -10,10 +10,11 @@ notifikasi FCM (pengingat azan) tetap bekerja seperti di browser terpasang.
 
 | Berkas | Fungsi |
 | --- | --- |
-| `twa-manifest.json` | Konfigurasi Bubblewrap: paket `com.azanusa.app`, host `azanusa.vercel.app`, warna, ikon, pintasan |
+| `twa-manifest.json` | Konfigurasi Bubblewrap: paket `com.azanusa.app`, host `azanusa.vercel.app`, warna, ikon, pintasan, fitur lokasi (GPS) & notifikasi |
 | `public/.well-known/assetlinks.json` | Digital Asset Links produksi — **placeholder SHA-256 menunggu diisi** (langkah 3) |
 | `scripts/twa-keystore.sh` | Membuat kunci penandatanganan `android.keystore` + mencetak SHA-256 |
 | `scripts/twa-build.sh` | Menghasilkan `app-release-bundle.aab` + `app-release-signed.apk` |
+| `scripts/twa-version.sh` | Menaikkan `appVersionName` + `appVersionCode` sebelum rilis baru (langkah 8) |
 | `public/icons/maskable-512.png`, `maskable-192.png` | Ikon maskable zona aman (simbol resmi + gradasi teal resmi) |
 | `scripts/gen-pwa-icons.py` | Generator ulang seluruh ikon PWA dari aset resmi |
 
@@ -60,6 +61,13 @@ Ganti kedua placeholder (simpan tanda kutip dan format kolom `AA:BB:…`):
 
 > Bila belum sempat ke Play Console, hapus dulu baris kedua (satu fingerprint pun valid),
 > lalu tambahkan setelahnya.
+
+> Kolom `relation` berisi DUA izin sekaligus — jangan menghapus salah satunya:
+> - `delegate_permission/common.handle_all_urls` — wajib agar address bar tidak muncul
+>   (verifikasi TWA standar).
+> - `delegate_permission/common.push_messaging` — diperlukan **notification delegation**
+>   TWA agar pengingat azan / Web Push tetap terkirim di dalam aplikasi Android
+>   (karena `enableNotifications: true` di `twa-manifest.json`).
 
 Commit & push — Vercel otomatis mem-deploy, lalu verifikasi (wajib `200` +
 `Content-Type: application/json`):
@@ -125,13 +133,19 @@ Ambil nilai itu setelah pertama kali membuat aplikasi di Console, isi langkah 3,
 selesai — tanpa itu aplikasi ter-verify hanya saat diuji dengan APK sendiri, dan
 TWA dari Play Store akan menampilkan address bar.
 
-## Pembaruan versi berikutnya
+## Langkah 8 — Pembaruan versi berikutnya
 
 ```bash
-cd .twa-build && npx @bubblewrap/cli@latest update --appVersionName="1.0.1"
-# bubblewrap menaikkan appVersionCode otomatis; build ulang:
-scripts/twa-build.sh
+scripts/twa-version.sh 1.0.1   # set appVersionName=1.0.1, appVersionCode otomatis +1
+scripts/twa-build.sh           # build ulang .aab/.apk dengan versi baru, unggah ke Play
 ```
+
+> `scripts/twa-build.sh` selalu menyalin `twa-manifest.json` dari akar repo ke folder
+> kerja `.twa-build/`, jadi naikkan versi lewat `scripts/twa-version.sh` (bukan
+> `bubblewrap update` di folder kerja — perubahan di situ akan tertimpa saat build
+> berikutnya). Bila ikon/pintasan web berubah dan ingin menyegarkan proyek TWA:
+> `cd .twa-build && npx @bubblewrap/cli@latest update` lalu salin balik dengan
+> `cp twa-manifest.json ../twa-manifest.json` sebelum memanggil `scripts/twa-build.sh`.
 
 Perubahan isi web (tanpa ubah versi Android) cukup push ke `main` — aplikasi
 terpasang selalu memuat versi web terbaru.
@@ -152,7 +166,9 @@ Tetap gunakan `com.azanusa.app` dan panduan langkah 3 & 7 di atas.
 | Baris ke-2 (Play App Signing) belum ada | Isi dulu 1 fingerprint keystore; tambahkan SHA-256 app signing setelah aplikasi dibuat di Console |
 | `bubblewrap build` gagal: JDK / Android SDK | Jalankan `npx @bubblewrap/cli@latest doctor`; terima penawaran unduhan otomatis, atau `bubblewrap updateConfig --jdkPath=... --androidSdkPath=...` |
 | Gagal: password keystore | Set env `BUBBLEWRAP_KEYSTORE_PASSWORD` & `BUBBLEWRAP_KEY_PASSWORD` sebelum `scripts/twa-build.sh` |
+| Izin lokasi tidak muncul di aplikasi (cari masjid / lacak otomatis mati) | Fitur `locationDelegation` wajib aktif — sudah disetel di `twa-manifest.json` → `features.locationDelegation.enabled: true`; bila tidak sengaja terhapus, kembalikan |
 | Validasi PWA gagal di build | Sementara: `npx @bubblewrap/cli@latest build --skipPwaValidation` — tapi perbaiki penyebabnya (kriteria: manifest + SW + HTTPS + ikon 512) |
+| Pengingat azan tidak muncul di dalam aplikasi Android | Relation `push_messaging` harus ada di `assetlinks.json` (sudah disiapkan, lihat langkah 3); di Android 13+ izin notifikasi diminta saat aplikasi pertama dibuka — pastikan pengguna mengizinkannya |
 | Ikon launcher terpotong lingkaran | Jangan edit `maskable-*.png` manual — jalankan `python3 scripts/gen-pwa-icons.py` (zona aman dihitung otomatis) |
 | Aplikasi terbuka putih/kosong | Cek proteksi deployment Vercel tidak aktif untuk domain produksi (status saat ini: publik, aman) |
 

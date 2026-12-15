@@ -47,7 +47,9 @@ fi
 
 # --- 4. Build ---------------------------------------------------------------
 cd "$WORKDIR"
-npx --yes @bubblewrap/cli@latest build --manifest="$WORKDIR"
+# --manifest WAJIB berupa PATH FILE twa-manifest.json (bukan folder) —
+# TwaManifest.fromFile() membaca file langsung (diverifikasi di @bubblewrap/cli 1.28.1).
+npx --yes @bubblewrap/cli@latest build --manifest="$WORKDIR/twa-manifest.json"
 
 echo
 echo "=========================================================================="

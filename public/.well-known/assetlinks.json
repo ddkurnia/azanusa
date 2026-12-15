@@ -1,6 +1,9 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.push_messaging"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.azanusa.app",
