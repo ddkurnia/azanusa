@@ -114,9 +114,12 @@ menit, lihat tabel troubleshooting).
 2. **Pengujian internal** → unggah `app-release-bundle.aab` → tunggu proses selesai.
 3. Lengkapi **Listing toko**: deskripsi, tangkapan layar min. 2 (bisa tangkap layar PWA
    di HP), ikon aplikasi 512×512 (`public/icons/icon-512.png`), grafik fitur 1024×500.
-4. Isi **peringkat konten**, **target audiens**, **Data safety** (AZANUSA: tidak
-   mengumpulkan data pribadi; Firebase Analytics tidak dipakai — hanya FCM token &
-   cache jadwal), lalu kirim untuk ditinjau.
+4. Isi **App content**: URL kebijakan privasi → `https://azanusa.vercel.app/privasi`
+   (halaman sudah tersedia di repo, `src/app/privasi/page.tsx`), iklan (tidak ada),
+   peringkat konten, target audiens, **Data safety** (AZANUSA: tidak mengumpulkan
+   data pribadi; tanpa akun; hanya token FCM + wilayah + preferensi notifikasi saat
+   pengingat aktif; koordinat GPS opsional untuk masjid terdekat & tidak disimpan),
+   lalu kirim untuk ditinjau.
 
 ## Langkah 7 — Play App Signing (WAJIB untuk assetlinks)
 
