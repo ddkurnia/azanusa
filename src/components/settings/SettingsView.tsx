@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BellRing, BellOff, Volume2, Database, Download, Info,
   ShieldAlert, Smartphone, CheckCircle2, AlertTriangle, CloudUpload,
@@ -16,6 +16,8 @@ import {
   disablePushNotifications,
   isPushConfigured,
   sendTestPush,
+  readServerPushState,
+  refreshPushToken,
 } from "@/lib/notifications/push";
 import { PRAYER_KEYS, PRAYER_NAMES } from "@/types";
 import type { NotifyMode } from "@/types";
@@ -39,6 +41,24 @@ export function SettingsView() {
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMsg, setPushMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const pushConfigured = isPushConfigured();
+
+  // Status server yang jujur saat Pengaturan dibuka: pulihkan otomatis bila
+  // server pernah mematikan token (anti-deadlock), lalu tampilkan kondisi riil.
+  useEffect(() => {
+    if (!pushEnabled || !pushConfigured) return;
+    void (async () => {
+      await refreshPushToken(); // pulihkan + segarkan token bila perlu
+      const st = await readServerPushState();
+      if (st && st.pushEnabled === false) {
+        setPushMsg({
+          tone: "err",
+          text: `Push dinonaktifkan di server: ${st.reason ?? "token tidak valid"}. Tekan sakelar untuk mengaktifkan ulang.`,
+        });
+      }
+    })();
+    // pushConfigured konstan; hanya jalankan sekali per kali Pengaturan dibuka
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!location) {
     return (

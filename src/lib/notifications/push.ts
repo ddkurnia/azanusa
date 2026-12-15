@@ -15,7 +15,7 @@
  * (src/lib/notifications/scheduler.ts) — mekanisme ini menambah jangkauan
  * saat aplikasi DITUTUP.
  */
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { deleteDoc, deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { deleteToken, getToken } from "firebase/messaging";
 import {
   ensureAnonymousUser,
@@ -26,6 +26,7 @@ import {
 } from "@/lib/firebase/client";
 import type { Region } from "@/types";
 import type { AppSettings } from "@/types";
+import { useAppStore } from "@/lib/store";
 
 export type PushStatus =
   | { state: "ok"; token: string }
@@ -172,6 +173,13 @@ export async function syncPushProfile(
  * diperbarui (deploy baru) atau subscription dirotasi peramban — tanpa
  * pembaruan ini push cloud berhenti diam-diam padahal sakelar masih "on".
  * getToken idempoten: mengembalikan token lama bila masih valid.
+ *
+ * PULIH OTOMATIS (anti-deadlock): dispatcher server menonaktifkan perangkat
+ * dengan token mati (pushEnabled=false + pushDisabledReason). Tanpa pemulihan
+ * di sini, perangkat terkunci selamanya: klien mengira push aktif, server
+ * menolak mengirim, dan pengingat azan tidak pernah muncul lagi walau
+ * aplikasi dibuka. Kini bila dokumen cloud ternyata nonaktif/hilang sementara
+ * sakelar di perangkat masih "on", pendaftaran diulang dengan token segar.
  */
 export async function refreshPushToken(): Promise<boolean> {
   try {
@@ -192,12 +200,79 @@ export async function refreshPushToken(): Promise<boolean> {
     if (!db) return false;
     const ref = doc(db, "users", auth.currentUser.uid);
     const snap = await getDoc(ref);
-    if (!snap.exists() || snap.data()?.pushEnabled !== true) return false;
-    if (snap.data()?.pushToken === token) return true; // masih valid — tidak perlu tulis
-    await setDoc(ref, { pushToken: token, updatedAt: serverTimestamp() }, { merge: true });
+
+    // 1) Dokumen hilang di cloud (perangkat lain menghapus? pembersihan?) —
+    //    daftarkan ulang penuh dari preferensi lokal yang masih aktif.
+    if (!snap.exists()) {
+      const st = useAppStore.getState();
+      if (!st.location) return false; // tidak ada preferensi lokal — tidak bisa dipulihkan
+      await setDoc(
+        ref,
+        {
+          pushEnabled: true,
+          pushToken: token,
+          pushPlatform: "web",
+          location: {
+            code: st.location.code,
+            name: st.location.name,
+            prov: st.location.prov,
+            lat: st.location.lat,
+            lng: st.location.lng,
+            tz: st.location.tz,
+          },
+          notifications: st.notifications,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return true;
+    }
+
+    // 2) Dokumen ada dan aktif — cukup perbarui token bila berubah.
+    if (snap.data()?.pushEnabled === true) {
+      if (snap.data()?.pushToken === token) return true; // masih valid — tidak perlu tulis
+      await setDoc(ref, { pushToken: token, updatedAt: serverTimestamp() }, { merge: true });
+      return true;
+    }
+
+    // 3) DEADLOCK: server mematikan perangkat ini (token lama mati) sementara
+    //    sakelar di perangkat masih "on" (syarat pemanggilan fungsi ini).
+    //    Nyalakan ulang otomatis dengan token segar agar pengingat azan kembali.
+    await setDoc(
+      ref,
+      {
+        pushEnabled: true,
+        pushToken: token,
+        pushDisabledReason: deleteField(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Status push di sisi server (bukan status lokal): apakah dokumen cloud
+ * masih aktif. Dipakai Pengaturan agar pesan "Push aktif" jujur — sebelumnya
+ * UI menampilkan aktif padahal server sudah menonaktifkan token mati.
+ */
+export async function readServerPushState(): Promise<{
+  pushEnabled?: boolean;
+  reason?: string;
+} | null> {
+  try {
+    const db = getFirebaseDb();
+    const auth = getFirebaseAuth();
+    if (!db || !auth?.currentUser) return null;
+    const snap = await getDoc(doc(db, "users", auth.currentUser.uid));
+    if (!snap.exists()) return null;
+    const d = snap.data() as { pushEnabled?: boolean; pushDisabledReason?: string };
+    return { pushEnabled: d.pushEnabled, reason: d.pushDisabledReason };
+  } catch {
+    return null;
   }
 }
 

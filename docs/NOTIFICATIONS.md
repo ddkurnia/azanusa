@@ -174,6 +174,67 @@ Batasan platform (tetap berlaku): web tidak dapat memutar audio di latar tanpa
 sentuhan pengguna — bunyi di latar adalah nada notifikasi perangkat; azan
 Makkah penuh diputar saat notifikasi diketuk atau aplikasi dibuka.
 
+## Regresi "notifikasi tidak muncul sama sekali" (15 Des 2026)
+
+Gejala: setelah rilis perbaikan realtime, pengingat "x menit lagi" maupun push
+"masuk waktu salat" tidak muncul sama sekali di perangkat pengguna.
+
+Diagnosis (bukti langsung di produksi):
+
+1. **Jalur kirim server SEHAT** — `GET /api/notifications/tick` menjawab
+   `checked: 6, errors: [], deadTokens: 0`; E2E Playwright di produksi
+   mendaftarkan perangkat baru dan push uji **tampil** sebagai notifikasi,
+   bahkan push dispatcher asli ("Pengingat 19:20 — Salat Isya 7 menit lagi",
+   tag `azanusa-2026-12-15:isya:before`) ikut tampil. Berarti dispatcher →
+   FCM → Service Worker → notifikasi berfungsi untuk perangkat **aktif**.
+2. **Cron GitHub Actions nyaris tidak berjalan** — workflow `*/3 menit`
+   faktanya hanya dieksekusi ±1×/hari (riwayat run 12–15 Des: 12-12T03:30,
+   12-12T18:50, 12-13T07:46, 12-13T23:14, 12-14T10:47, 12-15T08:01). Ini
+   perilaku resmi GitHub: penjadwal `schedule` bersifat best-effort dan
+   di-deprioritasi untuk repo minim aktivitas. Saat SEMUA aplikasi tertutup,
+   tidak ada beacon → push nyaris tidak pernah terkirim.
+3. **Deadlock pulih otomatis tidak ada (akar penyebab utama)** — fitur
+   "token mati dinonaktifkan otomatis" (#7 di atas) mematikan perangkat dengan
+   token usang (`pushEnabled: false`), tetapi `refreshPushToken` di klien
+   menolak memulihkan dirinya: `if (pushEnabled !== true) return false`.
+   Akibatnya UI tetap menampilkan "Push aktif", sedangkan server selamanya
+   melewatkan perangkat tersebut — persis gejala "tidak muncul sama sekali".
+   Token web push memang bisa mati setiap kali SW diperbarui (deploy baru)
+   atau peramban merotasi subscription — jadi setiap rilis berpotensi
+   mematikan perangkat lama yang belum membuka aplikasi.
+
+Perbaikan yang diterapkan:
+
+1. **Pemulihan otomatis (anti-deadlock)** — `refreshPushToken` kini:
+   - dokumen cloud nonaktif + sakelar lokal "on" → daftar ulang dengan token
+     segar, hapus `pushDisabledReason` (perangkat pulih begitu aplikasi dibuka);
+   - dokumen cloud hilang → daftar ulang penuh dari preferensi lokal;
+   - dokumen aktif → hanya perbarui token bila berubah (perilaku lama).
+2. **Pengaturan jujur** — saat dibuka, status cloud dibaca
+   (`readServerPushState`): bila server masih menonaktifkan, tampil pesan
+   merah beserta alasannya, bukan "Push aktif" palsu.
+3. **Endpoint diagnostik** — `GET /api/notifications/status?secret=CRON_SECRET`
+   (diprotect seperti dispatch): jumlah perangkat aktif/nonaktif, alasan
+   penonaktifan, perangkat tanpa token/wilayah — untuk memverifikasi pulih.
+
+Sisa celah yang TIDAK bisa diperbaiki di sisi kode (keputusan platform):
+
+- Saat semua aplikasi tertutup dan tak ada cron presisi, tidak ada pemicu.
+  GitHub Actions `*/3` faktanya ±1×/hari. Untuk jangkauan penuh 24 jam,
+  daftarkan **cron-job.org** (gratis, presisi 1 menit) mengarah ke
+  `https://azanusa.vercel.app/api/notifications/dispatch?secret=<CRON_SECRET>`.
+- Notifikasi bisa gagal tampil bila izin notifikasi dicabut peramban —
+  Pengaturan → Pengingat Salat kini menampilkannya secara eksplisit.
+
+Cara memverifikasi pulih (2 menit):
+
+1. Buka aplikasi → tunggu ±10 detik (refresh token berjalan otomatis) →
+   Pengaturan → harus tampil "Push aktif".
+2. Tekan **Kirim push uji (cloud)** — notifikasi harus tampil.
+3. Pemilik aplikasi: `curl -s "https://azanusa.vercel.app/api/notifications/status?secret=$CRON_SECRET"`
+   — pastikan `enabled` mencakup perangkat Anda dan `disableReasons` kosong.
+
+
 ## Uji cepat
 
 ```
