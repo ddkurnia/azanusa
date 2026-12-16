@@ -1,23 +1,40 @@
-# Cron pengirim push pengingat salat AZANUSA — SIAP TEMPEL.
+# SALINAN untuk ditempel manual ke .github/workflows/push-dispatch.yml via web UI
+# GitHub (token lokal tidak ber-scope workflow, push otomatis ditolak):
+#   1. Buka github.com/ddkurnia/azanusa -> .github/workflows/push-dispatch.yml -> edit (pensil)
+#   2. Ganti seluruh isinya dengan isi file di bawah tanda garis -> Commit changes
+#   3. Tab Actions -> pilih 'Push pengingat salat' -> Run workflow (memicu runner pertama)
+# (Alternatif: centang scope 'workflow' pada classic PAT di Settings, lalu izinkan push otomatis.)
+# ============================ SALIN DARI SINI ============================
+
+# Runner push pengingat salat AZANUSA — rantai 24/7 tanpa token tambahan.
 #
-# Cara mengaktifkan (1 langkah, tanpa token khusus):
-#   1. Buka https://github.com/ddkurnia/azanusa di browser (login pemilik repo).
-#   2. Add file → Create file → beri nama path persis:
-#        .github/workflows/push-dispatch.yml
-#   3. Salin seluruh isi file ini ke editor, lalu Commit.
-#   4. Aktifkan Actions bila diminta (tab Actions → "I understand my workflows,
-#      go ahead and enable them").
+# KENAPA BUKAN SEKADAR `schedule`:
+#   Penjadwal GitHub Actions (repo gratis) di-throttle infrastrukturnya —
+#   riwayat repo ini membuktikan cron */3 hanya dieksekusi ~1-2x per HARI
+#   (61 run dalam 27 hari; seharusnya 12.000+), dengan jeda acak 15-16 jam.
+#   Akibatnya dispatcher server hampir tidak pernah jalan pada menit-menit
+#   waktu salat sehingga push azan tidak muncul. Pola berikut memperbaikinya:
 #
-# Repo secret yang dibutuhkan SUDAH TERPASANG via API (19 Nov 2026):
+#     1. Satu job hidup 5 jam 50 menit (di bawah batas 6 jam GitHub) dan
+#        memanggil dispatcher tiap ~2 menit:
+#          /api/notifications/dispatch?secret=...   (utama, pakai secret)
+#          /api/notifications/tick                  (cadangan, tanpa secret)
+#     2. Di akhir job, job men-trigger workflow_dispatch untuk dirinya sendiri
+#        → rantai berlanjut otomatis 24/7 tanpa bergantung scheduler GitHub.
+#     3. Trigger `schedule` + manual tetap ada sebagai pemulih rantai bila
+#        kapan pun terputus.
+#     4. Repo publik = menit Actions gratis tanpa batas; beban curl tiap
+#        2 menit sangat kecil.
+#     5. concurrency: hanya 1 rantai hidup; run baru (schedule/manual/rantai)
+#        menggantikan yang lama tanpa menumpuk.
+#
+# Secret repo yang dibutuhkan (SUDAH TERPASANG via API, 19 Nov 2026):
 #   - PROD_URL     = https://azanusa.vercel.app
 #   - CRON_SECRET  = secret endpoint dispatcher
-# Setelah file ini masuk, pengirim berjalan tiap 3 menit otomatis sehingga push
-# azan "masuk waktu salat" terkirim ke semua perangkat (termasuk aplikasi yang
-# sedang tertutup) tanpa bergantung pada beacon antar perangkat.
 #
-# Catatan: penjadwal GitHub Actions bersifat best-effort (bisa telat beberapa
-# menit). Beacon AZANUSA (tick tiap 65 detik dari aplikasi yang terbuka) tetap
-# menjadi pelengkap presisi.
+# Pelengkap di sisi aplikasi (tidak bergantung GitHub sama sekali):
+#   - beacon tick tiap 65 detik dari aplikasi yang terbuka (PushForeground)
+#   - Periodic Background Sync pada PWA/TWA terpasang di Android (sw.js)
 
 name: Push pengingat salat
 
@@ -26,28 +43,41 @@ on:
     - cron: "*/3 * * * *"
   workflow_dispatch: {}
 
-permissions: {}
+permissions:
+  actions: write
 
 concurrency:
   group: push-dispatch
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   dispatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 360
     steps:
-      - name: Panggil endpoint dispatcher (dengan secret)
-        continue-on-error: true
+      - name: Pengirim berkelanjutan ~5 jam 50 menit (tiap ~2 menit)
         run: |
-          curl -sS --max-time 45 \
-            "${PROD_URL}/api/notifications/dispatch?secret=${CRON_SECRET}"
+          END=$(( $(date +%s) + 21000 ))
+          while [ $(date +%s) -lt $END ]; do
+            echo "== $(date -u +%H:%M:%S) =="
+            curl -sS --max-time 45 \
+              "${PROD_URL}/api/notifications/dispatch?secret=${CRON_SECRET}" || true
+            echo
+            curl -sS --max-time 45 "${PROD_URL}/api/notifications/tick" || true
+            echo
+            sleep 115
+          done
         env:
           PROD_URL: ${{ secrets.PROD_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
 
-      - name: Cadangan — tick mandiri (tanpa secret)
+      - name: Lanjutkan rantai (picu job berikutnya)
+        if: always() && !cancelled()
         run: |
-          curl -sS --max-time 45 "${PROD_URL}/api/notifications/tick"
+          curl -sS -X POST \
+            -H "Authorization: token ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/push-dispatch.yml/dispatches" \
+            -d '{"ref":"main"}'
         env:
-          PROD_URL: ${{ secrets.PROD_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
