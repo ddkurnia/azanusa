@@ -6,8 +6,11 @@
  * - FCM: handler pesan push Firebase Cloud Messaging (dipakai pengingat saat
  *   aplikasi ditutup). importScripts dibungkus try/catch agar kegagalan jaringan
  *   saat pemasangan tidak merusak caching offline.
+ * - Periodic Background Sync: pada PWA terpasang (TWA/Android), peramban
+ *   membangunkan SW berkala walau aplikasi tertutup → memicu dispatcher
+ *   server (/api/notifications/tick) agar push azan tetap terkirim.
  */
-const VERSION = "azanusa-v1.4.1";
+const VERSION = "azanusa-v1.4.2";
 const PRECACHE = [
   "/",
   "/manifest.webmanifest",
@@ -139,6 +142,19 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("/").then((hit) => hit ?? caches.match("/offline.html").then((o) => o ?? Response.error())))
+    );
+  }
+});
+
+// Periodic Background Sync (Android Chrome/TWA terpasang): bangunkan SW
+// berkala walau aplikasi tertutup dan picu dispatcher server. Chrome yang
+// menentukan frekuensi riil (biasanya beberapa kali sehari, lebih sering bila
+// aplikasi sering dipakai) — ini pelengkap beacon (aplikasi terbuka) dan cron
+// eksternal, bukan penggantinya.
+self.addEventListener("periodicsync", (event) => {
+  if (event.tag === "azanusa-tick") {
+    event.waitUntil(
+      fetch("/api/notifications/tick", { keepalive: true }).catch(() => {})
     );
   }
 });

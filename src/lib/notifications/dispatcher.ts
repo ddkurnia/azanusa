@@ -22,7 +22,11 @@ import { dateStrInTz, formatTimeInTz, timeZoneLabel } from "@/lib/timezone";
 import { PRAYER_KEYS, PRAYER_NAMES } from "@/types";
 import type { TimeZoneId } from "@/types";
 
-const WINDOW_MS = 5 * 60_000; // jendela pengiriman "tepat waktu"
+const WINDOW_MS = 30 * 60_000; // jendela pengiriman "masuk waktu salat" + catch-up.
+// 30 menit (bukan 5) supaya notifikasi tetap terkirim saat pemicu datang telat
+// (cron eksternal telat / Periodic Background Sync jarang): teks "Masuk waktu
+// salat X" tetap faktual karena waktu salat memang masih berlaku berjam-jam
+// hingga waktu berikutnya masuk. Dedup lastNotified mencegah dobel kirim.
 const MAX_USERS_PER_RUN = 500;
 
 interface DispatchSummary {

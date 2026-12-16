@@ -10,7 +10,7 @@
 import { useEffect, useRef } from "react";
 import { onMessage } from "firebase/messaging";
 import { getFirebaseMessaging } from "@/lib/firebase/client";
-import { syncPushProfile, refreshPushToken, isPushConfigured } from "@/lib/notifications/push";
+import { syncPushProfile, refreshPushToken, isPushConfigured, registerAzanPeriodicSync } from "@/lib/notifications/push";
 import { useAppStore } from "@/lib/store";
 
 export function PushForeground() {
@@ -75,6 +75,14 @@ export function PushForeground() {
       void refreshPushToken();
     }, 8000);
     return () => clearTimeout(t);
+  }, [pushEnabled]);
+
+  // Daftarkan ulang Periodic Background Sync saat push dinyalakan — penting
+  // untuk PWA/TWA terpasang di Android: SW dibangunkan berkala walau aplikasi
+  // tertutup sehingga dispatcher server tetap memicu push azan.
+  useEffect(() => {
+    if (!pushEnabled) return;
+    void registerAzanPeriodicSync();
   }, [pushEnabled]);
 
   // Tick mandiri: setiap aplikasi yang terbuka memicu dispatcher server

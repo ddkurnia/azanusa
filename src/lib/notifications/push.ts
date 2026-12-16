@@ -46,6 +46,30 @@ export function isPushConfigured(): boolean {
   return readClientConfig() !== null;
 }
 
+/**
+ * Daftarkan Periodic Background Sync (Android/PWA terpasang).
+ *
+ * Bila didukung (aplikasi terpasang sebagai PWA/TWA di Android Chrome),
+ * peramban membangunkan service worker berkala walau aplikasi tertutup —
+ * SW memicu /api/notifications/tick sehingga dispatcher server tetap jalan
+ * dan push azan terkirim ke SEMUA perangkat. Tanpa ini, kegagalan cron
+ * eksternal membuat pengingat hanya jalan saat ada aplikasi lain yang terbuka.
+ * Idempoten: mendaftar ulang dengan tag sama hanya memperbarui interval.
+ */
+export async function registerAzanPeriodicSync(): Promise<void> {
+  try {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.ready;
+    const ps = (reg as ServiceWorkerRegistration & {
+      periodicSync?: { register: (tag: string, o: { minInterval: number }) => Promise<void> };
+    }).periodicSync;
+    if (!ps) return; // tidak didukung (desktop / belum terpasang) — abaikan diam-diam
+    await ps.register("azanusa-tick", { minInterval: 15 * 60 * 1000 });
+  } catch {
+    // NotAllowedError bila PWA belum terpasang / kebijakan peramban — abaikan
+  }
+}
+
 /** Daftarkan push: izin → anonymous auth → token FCM → simpan profil di Firestore */
 export async function enablePushNotifications(
   region: Region,
