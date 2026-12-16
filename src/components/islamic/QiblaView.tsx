@@ -6,16 +6,39 @@ import { useAppStore } from "@/lib/store";
 import { qiblaBearing, distanceToKaabaKm, compassDirection, KAABA_LAT, KAABA_LNG } from "@/lib/qibla";
 import { EmptyState } from "./CalendarView";
 
-interface OrientationEventWithAlpha extends DeviceOrientationEvent {
+interface OrientationEventWithCompass extends DeviceOrientationEvent {
   webkitCompassHeading?: number;
+}
+
+/**
+ * Sudut rotasi layar saat ini (0/90/180/270) — mengikuti pengaturan
+ * auto-rotate Android. Perlu dikoreksi ke heading karena sensor mengukur
+ * terhadap orientasi alami perangkat (portrait), sedangkan yang dihadapi
+ * pengguna adalah "atas layar".
+ */
+function screenAngle(): number {
+  if (typeof window === "undefined") return 0;
+  const so = (screen as Screen & { orientation?: ScreenOrientation }).orientation;
+  if (so && typeof so.angle === "number") return so.angle;
+  const w = window as unknown as { orientation?: number };
+  if (typeof w.orientation === "number") return ((w.orientation % 360) + 360) % 360;
+  return 0;
+}
+
+/** Selisih dua sudut diambil lewat lintasan terpendek (rentang -180..180) */
+function wrapDelta(d: number): number {
+  return ((d + 540) % 360) - 180;
 }
 
 export function QiblaView() {
   const location = useAppStore((s) => s.location);
   const [heading, setHeading] = useState<number | null>(null);
+  const [sensorAbsolute, setSensorAbsolute] = useState(false);
   const [active, setActive] = useState(false);
   const [error, setError] = useState("");
-  const lastHeadingRef = useRef(0);
+  const displayRef = useRef<number | null>(null);
+  const lastRawRef = useRef<{ base: number; angle: number } | null>(null);
+  const absoluteSeenRef = useRef(false);
 
   const bearing = useMemo(
     () => (location ? qiblaBearing(location.lat, location.lng) : 0),
@@ -25,6 +48,18 @@ export function QiblaView() {
     () => (location ? distanceToKaabaKm(location.lat, location.lng) : 0),
     [location]
   );
+
+  /** Terapkan heading dasar (relatif orientasi portrait) + koreksi rotasi layar + penghalusan */
+  const applyHeading = useCallback((base: number) => {
+    const angle = screenAngle();
+    lastRawRef.current = { base, angle };
+    const raw = (base + angle) % 360;
+    const prev = displayRef.current;
+    if (prev !== null && Math.abs(wrapDelta(raw - prev)) < 0.5) return;
+    const next = prev === null ? raw : (prev + wrapDelta(raw - prev) * 0.35 + 360) % 360;
+    displayRef.current = next;
+    setHeading(Math.round(next * 10) / 10);
+  }, []);
 
   const startCompass = useCallback(async () => {
     setError("");
@@ -43,6 +78,9 @@ export function QiblaView() {
           return;
         }
       }
+      displayRef.current = null;
+      lastRawRef.current = null;
+      absoluteSeenRef.current = false;
       setActive(true);
     } catch (e) {
       setError((e as Error).message);
@@ -51,26 +89,52 @@ export function QiblaView() {
 
   useEffect(() => {
     if (!active) return;
-    const onOrient = (ev: Event) => {
-      const e = ev as OrientationEventWithAlpha;
-      let h: number | null = null;
-      if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
-        h = e.webkitCompassHeading;
-      } else if (typeof e.alpha === "number" && !Number.isNaN(e.alpha)) {
-        h = 360 - (e.alpha % 360);
+
+    const extractBase = (e: DeviceOrientationEvent): number | null => {
+      const wch = (e as OrientationEventWithCompass).webkitCompassHeading;
+      if (typeof wch === "number" && !Number.isNaN(wch)) return wch;
+      if (typeof e.alpha === "number" && !Number.isNaN(e.alpha)) {
+        // alpha = sudut searah jarum jam dari utara → heading = 360 - alpha
+        return (360 - (e.alpha % 360)) % 360;
       }
-      if (h !== null && Math.abs(h - lastHeadingRef.current) > 1) {
-        lastHeadingRef.current = h;
-        setHeading(h);
-      }
+      return null;
     };
-    window.addEventListener("deviceorientationabsolute" as keyof WindowEventMap, onOrient as EventListener, true);
-    window.addEventListener("deviceorientation", onOrient as EventListener, true);
+
+    // Prioritas: event ABSOLUT (utara magnetik sungguhan). Event biasa hanya
+    // dipakai bila perangkat tidak mengirim event absolut sama sekali —
+    // mencampur keduanya membuat jarum melompat antar basis berbeda.
+    const onAbsolute = (ev: Event) => {
+      if (!absoluteSeenRef.current) {
+        absoluteSeenRef.current = true;
+        setSensorAbsolute(true);
+      }
+      const base = extractBase(ev as DeviceOrientationEvent);
+      if (base !== null) applyHeading(base);
+    };
+    const onRegular = (ev: Event) => {
+      const e = ev as DeviceOrientationEvent;
+      if (!e.absolute && absoluteSeenRef.current) return;
+      const base = extractBase(e);
+      if (base !== null) applyHeading(base);
+    };
+
+    // Layar dirotasi (auto-rotate Android) → hitung ulang dari data sensor terakhir
+    const recompute = () => {
+      const l = lastRawRef.current;
+      if (l) applyHeading(l.base);
+    };
+
+    window.addEventListener("deviceorientationabsolute", onAbsolute, true);
+    window.addEventListener("deviceorientation", onRegular, true);
+    window.addEventListener("orientationchange", recompute);
+    screen.orientation?.addEventListener?.("change", recompute);
     return () => {
-      window.removeEventListener("deviceorientationabsolute" as keyof WindowEventMap, onOrient as EventListener, true);
-      window.removeEventListener("deviceorientation", onOrient as EventListener, true);
+      window.removeEventListener("deviceorientationabsolute", onAbsolute, true);
+      window.removeEventListener("deviceorientation", onRegular, true);
+      window.removeEventListener("orientationchange", recompute);
+      screen.orientation?.removeEventListener?.("change", recompute);
     };
-  }, [active]);
+  }, [active, applyHeading]);
 
   if (!location) {
     return (
@@ -83,7 +147,8 @@ export function QiblaView() {
   }
 
   const rotation = heading !== null ? bearing - heading : bearing;
-  const aligned = heading !== null && Math.abs(((rotation % 360) + 360) % 360) < 4;
+  const deviation = Math.abs(wrapDelta(rotation));
+  const aligned = heading !== null && deviation < 8;
 
   return (
     <div className="space-y-3">
@@ -93,7 +158,7 @@ export function QiblaView() {
           {bearing.toFixed(1)}° <span className="text-base font-semibold text-gold-soft">{compassDirection(bearing)}</span>
         </p>
         <p className="mt-1 text-xs text-white/70">
-          dari utara sejati · {distance.toLocaleString("id-ID")} km ke Ka'bah
+          dari utara · {distance.toLocaleString("id-ID")} km ke Ka'bah
         </p>
       </section>
 
@@ -148,22 +213,35 @@ export function QiblaView() {
           </div>
         )}
         {active && (
-          <p className={`mt-4 text-center text-sm font-semibold ${aligned ? "text-primary" : "text-muted-foreground"}`}>
-            {heading === null
-              ? "Menunggu data sensor…"
-              : aligned
-                ? "Ketuk: perangkat menghadap kiblat"
-                : `Arahkan perangkat hingga panah segaris dengan tanda KIBLAT (butuh ${bearing.toFixed(0)}° dari utara)`}
-          </p>
+          <div className="mt-4 space-y-1 text-center">
+            <p className={`text-sm font-semibold ${aligned ? "text-primary" : "text-muted-foreground"}`}>
+              {heading === null
+                ? "Menunggu data sensor…"
+                : aligned
+                  ? "Sejajar: perangkat menghadap kiblat"
+                  : `Arahkan perangkat hingga panah segaris dengan tanda KIBLAT (butuh ${bearing.toFixed(0)}° dari utara)`}
+            </p>
+            {heading !== null && (
+              <p className="text-[11px] text-muted-foreground">
+                Kompas: {heading.toFixed(0)}° ({compassDirection(heading)}) · selisih {deviation.toFixed(0)}°
+              </p>
+            )}
+            <p className="text-[10px] text-muted-foreground/80">
+              Sensor: {sensorAbsolute ? "kompas absolut (utara magnetik)" : "magnetometer standar"} ·{" "}
+              {screenAngle() === 0 ? "orientasi tegak" : `layar diputar ${screenAngle()}° (dikoreksi)`}
+            </p>
+          </div>
         )}
         {error && <p className="mt-3 text-center text-xs text-destructive">{error}</p>}
 
         <p className="mt-4 flex items-start gap-1.5 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
           <Navigation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           Perhitungan memakai azimut bulatan besar dari koordinat wilayah ke Ka'bah
-          (21.4225°, 39.8262°). Tanpa sensor kompas, gunakan angka derajat dengan
-          kompas fisik atau aplikasi peta. Akurasi di ponsel tergantung kalibrasi
-          sensor (gerakkan perangkat berbentuk angka 8 bila arah tampak melenceng).
+          (21.4225°, 39.8262°). Kompas mengikuti rotasi layar (auto-rotate Android
+          didukung). Akurasi magnetometer ponsel ±5–10° — bila arah tampak melenceng,
+          kalibrasi dengan menggerakkan perangkat membentuk angka 8, jauhkan dari besi
+          & elektronik. Utara magnetik dapat sedikit berbeda dari utara sejati
+          (deklinasi). Tanpa sensor, gunakan angka derajat dengan kompas fisik.
         </p>
       </section>
     </div>
