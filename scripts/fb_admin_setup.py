@@ -184,7 +184,17 @@ def main() -> None:
         with open(ENV_PATH, "w") as f:
             f.write("\n".join(env_lines) + "\n")
         os.chmod(ENV_PATH, 0o600)
-        step_ok.append(f"Kunci baru -> .env (email {client_email}, kunci tidak dicetak)")
+        # Salinan tahan-recycle di direktori persisten (scripts/ ikut disimpan
+        # antar sesi; .env bisa di-reset provisioner sandbox saat boot).
+        cred_path = os.path.join(HERE, "fb-admin-cred.json")
+        with open(cred_path, "w") as f:
+            json.dump({
+                "FIREBASE_PROJECT_ID": PROJECT,
+                "FIREBASE_CLIENT_EMAIL": client_email,
+                "FIREBASE_PRIVATE_KEY": pk_escaped,
+            }, f)
+        os.chmod(cred_path, 0o600)
+        step_ok.append(f"Kunci baru -> .env + salinan persisten scripts/fb-admin-cred.json (email {client_email}, kunci tidak dicetak)")
 
     print("=== HASIL SETUP ===")
     for s in step_ok:

@@ -25,6 +25,14 @@ def load_env() -> dict:
         if "=" in line and not line.startswith("#"):
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip()
+    # Kredensial service account tahan-recycle (ditulis fb_admin_setup.py):
+    # .env bisa di-reset provisioner sandbox saat boot, salinan ini tidak.
+    cred_path = os.path.join(HERE, "fb-admin-cred.json")
+    if os.path.exists(cred_path):
+        try:
+            env.update(json.load(open(cred_path)))
+        except Exception as e:
+            print(f"peringatan: fb-admin-cred.json tidak terbaca ({e})")
     return env
 
 
