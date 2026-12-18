@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 REGIONS = os.path.join(PROJ, "src", "data", "regions.json")
 PROD = "https://azanusa.vercel.app"
-TODAY = "2026-12-18"
+TODAY = os.environ.get("VALIDATE_DATE", "2026-12-18")
 
 PRAYERS = ["subuh", "terbit", "zuhur", "asar", "magrib", "isya"]
 MIRROR_KEYS = {"subuh": "subuh", "terbit": "terbit", "zuhur": "dzuhur",
@@ -176,7 +176,7 @@ def fetch_app() -> dict:
     todo = [r["code"] for r in regs if r["code"] not in state]
     print(f"app: {len(regs) - len(todo)}/{len(regs)} sudah, ambil {len(todo)}…")
     for i, code in enumerate(todo):
-        j = get_json(f"{PROD}/api/prayer-times?code={code}&tanggal={TODAY}")
+        j = get_json(f"{PROD}/api/prayer-times?code={code}&date={TODAY}")
         if not j or not j.get("ok"):
             j = get_json(f"{PROD}/api/prayer-times?code={code}") or {}
         if j.get("ok"):
