@@ -1,0 +1,174 @@
+{
+ "3171": {
+  "nama": "Jakarta Pusat (WIB)",
+  "lat": -6.184,
+  "lng": 106.737,
+  "shift": {
+   "subuh": {
+    "utara+0,5": 1,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "terbit": {
+    "utara+0,5": 1,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "zuhur": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "asar": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "magrib": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "isya": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   }
+  }
+ },
+ "1410": {
+  "nama": "Kepulauan Meranti (WIB timur)",
+  "lat": 0.97488,
+  "lng": 102.69539,
+  "shift": {
+   "subuh": {
+    "utara+0,5": 1,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "terbit": {
+    "utara+0,5": 0,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "zuhur": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "asar": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "magrib": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "isya": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   }
+  }
+ },
+ "7471": {
+  "nama": "Kota Makassar (WITA)",
+  "lat": -3.9675,
+  "lng": 122.594722222,
+  "shift": {
+   "subuh": {
+    "utara+0,5": 1,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "terbit": {
+    "utara+0,5": 1,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "zuhur": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "asar": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "magrib": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "isya": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   }
+  }
+ },
+ "9171": {
+  "nama": "Kota Jayapura (WIT)",
+  "lat": -3.0,
+  "lng": 139.95,
+  "shift": {
+   "subuh": {
+    "utara+0,5": 1,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "terbit": {
+    "utara+0,5": 1,
+    "selatan-0,5": -1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "zuhur": {
+    "utara+0,5": 0,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "asar": {
+    "utara+0,5": 0,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "magrib": {
+    "utara+0,5": -1,
+    "selatan-0,5": 0,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   },
+   "isya": {
+    "utara+0,5": -1,
+    "selatan-0,5": 1,
+    "timur+0,5": -2,
+    "barat-0,5": 2
+   }
+  }
+ }
+}
