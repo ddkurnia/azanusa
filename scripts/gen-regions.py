@@ -48,7 +48,10 @@ NAME_ALIASES = {
 }
 
 # Perbaikan koordinat jika Wikidata & open-admin keduanya tidak tersedia
-COORD_OVERRIDES = {}
+# OVERRIDE 18 Des 2026: 67 kab/kota dikoreksi ke titik referensi resmi Kemenag
+# (fit dua sumber tabel resmi: mirror myQuran + jadwalsholat.org, Des+Juni 2026).
+# Detail bukti per wilayah: scripts/coord-patch.json
+COORD_OVERRIDES = json.load(open(__file__.replace("gen-regions.py", "coord-overrides.json")))
 
 def norm(s: str) -> str:
     s = s.lower().strip()
